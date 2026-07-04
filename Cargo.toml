@@ -1,0 +1,6 @@
+[workspace]
+members = ["blur", "image_processor", "mirror", "plugin_loader"]
+resolver = "3"
+
+[workspace.dependencies]
+plugin-loader = { path = "plugin_loader" }

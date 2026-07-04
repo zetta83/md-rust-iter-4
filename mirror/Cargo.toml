@@ -1,0 +1,7 @@
+[package]
+name = "mirror"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+plugin-loader = { workspace = true }
