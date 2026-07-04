@@ -1,6 +1,9 @@
 [workspace]
-members = ["blur", "image_processor", "mirror", "plugin_loader"]
+members = ["blur_plugin", "image_processor", "mirror_plugin", "plugin_loader"]
 resolver = "3"
 
 [workspace.dependencies]
 plugin-loader = { path = "plugin_loader" }
+image = "0.25"
+serde = {version = "1", features = ["derive"]}
+serde_yaml = "0.9"
