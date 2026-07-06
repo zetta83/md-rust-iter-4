@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::Parser;
 use plugin_loader::Plugin;
 use std::ffi::CString;
@@ -44,25 +44,28 @@ fn main() -> Result<()> {
     let plugin_name = cli.plugin.as_str();
     let plugin_path = cli.plugin_path.unwrap_or_default();
 
-    let image_f = image::open(input_path)?;
+    let image_f = image::open(input_path)
+        .with_context(|| format!("не удалось открыть входное изображение '{input_path}'"))?;
     let mut image_vec = image_f.to_rgba8();
     let (width, height) = image_vec.dimensions();
 
     let full_path = get_plugin_path(&plugin_path, plugin_name);
-    println!("Starting processor with plugin: {:?}", full_path);
-    let plugin = Plugin::new(full_path)?;
-    let iface = plugin.interface()?;
+    let plugin = Plugin::new(full_path.clone())
+        .with_context(|| format!("не удалось загрузить плагин '{}'", full_path.display()))?;
+    let iface = plugin
+        .interface()
+        .with_context(|| format!("символ `process_image` не найден в плагине '{plugin_name}'"))?;
 
-    let params_str = fs::read_to_string(&cli.params)?;
-    let params_cstr = CString::new(params_str)?;
+    let params_str = fs::read_to_string(&cli.params)
+        .with_context(|| format!("не удалось прочитать файл параметров '{}'", cli.params))?;
+    let params_cstr = CString::new(params_str)
+        .context("файл параметров содержит нулевой байт, недопустимый в C-строке")?;
 
-    // SAFETY: вызывающий гарантирует валидность image_vec и params на время вызова.
-    // Тело process_image обёрнуто в std::panic::catch_unwind; паника не уходит через FFI-границу.
-    unsafe {
-        (iface.process_image)(width, height, image_vec.as_mut_ptr(), params_cstr.as_ptr());
-    };
+    (iface.process_image)(width, height, image_vec.as_mut_ptr(), params_cstr.as_ptr());
 
-    image_vec.save(output_path)?;
+    image_vec
+        .save(output_path)
+        .with_context(|| format!("не удалось сохранить результат в '{output_path}'"))?;
 
     Ok(())
 }

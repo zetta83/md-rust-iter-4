@@ -188,7 +188,8 @@ dependencies = [
 name = "blur"
 version = "0.1.0"
 dependencies = [
- "plugin-loader",
+ "serde",
+ "serde_yaml",
 ]
 
 [[package]]
@@ -628,7 +629,6 @@ name = "mirror"
 version = "0.1.0"
 dependencies = [
  "image",
- "plugin-loader",
  "serde",
  "serde_yaml",
 ]
