@@ -17,12 +17,12 @@ struct Cli {
     /// Имя плагина (динамической библиотеки) без префикса и расширения (например, `mirror`)
     #[arg(long, short)]
     plugin: String,
-    /// Путь к текстовому файлу с параметрами обработки
+    /// Путь к YAML-файлу с параметрами обработки
     #[arg(long)]
     params: String,
-    /// Путь к директории, где находится плагин (по умолчанию target/debug
+    /// Путь к директории, где находится плагин (по умолчанию target/debug)
     #[arg(long, default_value = "target/debug")]
-    plugin_path: Option<String>,
+    plugin_path: String,
 }
 
 fn get_plugin_path(plugin_path: &str, plugin_name: &str) -> PathBuf {
@@ -42,7 +42,7 @@ fn main() -> Result<()> {
     let input_path = cli.input.as_str();
     let output_path = cli.output.as_str();
     let plugin_name = cli.plugin.as_str();
-    let plugin_path = cli.plugin_path.unwrap_or_default();
+    let plugin_path = cli.plugin_path;
 
     let image_f = image::open(input_path)
         .with_context(|| format!("не удалось открыть входное изображение '{input_path}'"))?;
@@ -61,7 +61,12 @@ fn main() -> Result<()> {
     let params_cstr = CString::new(params_str)
         .context("файл параметров содержит нулевой байт, недопустимый в C-строке")?;
 
-    (iface.process_image)(width, height, image_vec.as_mut_ptr(), params_cstr.as_ptr());
+    // SAFETY: rgba_data указывает на непрерывный буфер width*height*4 байт,
+    // принадлежащий image_vec, который живёт до конца функции; params_cstr —
+    // валидная null-терминированная C-строка, действительная на всё время вызова.
+    unsafe {
+        (iface.process_image)(width, height, image_vec.as_mut_ptr(), params_cstr.as_ptr());
+    }
 
     image_vec
         .save(output_path)

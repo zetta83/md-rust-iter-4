@@ -54,7 +54,8 @@ pub unsafe extern "C" fn process_image(
 
         if params_yml.params.horizontal {
             image::imageops::flip_horizontal_in_place(&mut img);
-        } else if params_yml.params.vertical {
+        }
+        if params_yml.params.vertical {
             image::imageops::flip_vertical_in_place(&mut img);
         }
     }));
@@ -165,7 +166,7 @@ mod tests {
     }
 
     #[test]
-    fn test_both_flags_only_horizontal_applied_2x2() {
+    fn test_both_flags_applied_2x2() {
         let mut data: Vec<u8> = [RED, BLUE, GRN, YEL].iter().flatten().copied().collect();
         call(
             2,
@@ -173,9 +174,9 @@ mod tests {
             &mut data,
             "params:\n  horizontal: true\n  vertical: true\n",
         );
-        assert_eq!(&data[0..4], &BLUE);
-        assert_eq!(&data[4..8], &RED);
-        assert_eq!(&data[8..12], &YEL);
-        assert_eq!(&data[12..16], &GRN);
+        assert_eq!(&data[0..4], &YEL);
+        assert_eq!(&data[4..8], &GRN);
+        assert_eq!(&data[8..12], &BLUE);
+        assert_eq!(&data[12..16], &RED);
     }
 }
